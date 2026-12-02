@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The One Dollar Wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheeky, confident, internet-famous-in-waiting.
+   IDEA: a giant pixel billboard — 1,000,000 pixels, $1 each.
+   PICTURE: the live wall itself plus a zoom lens where you pick your pixels.
+   COLOUR and TYPE: white wall, ink black, electric blue accent, signal yellow; Silkscreen + Inter.
+   LAYOUT: modest title, wall and lens side by side, order panel, how-it-works, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#111318,#f2f3f5);--mut:light-dark(#5b6170,#a3a9b6);--line:light-dark(#e3e5ea,#2a2e37);--card:light-dark(#f5f6f8,#171a21);--blue:#1f4fff;--yel:#ffd400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,6vw,52px)/1.05 Silkscreen,monospace;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.2 Silkscreen,monospace;margin:0 0 14px}
+.lead{font-size:17px;color:var(--mut);max-width:62ch;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between}
+.meter{min-width:260px;flex:1;max-width:420px}
+.big{font:800 clamp(28px,5vw,40px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:14px;background:var(--line);margin-top:8px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);min-width:2px}
+.small{font-size:13px;color:var(--mut)}
+.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-top:24px}
+.panel{background:var(--card);border:1px solid var(--line);padding:14px}
+.cv{position:relative;width:100%;aspect-ratio:1;background:#fff;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline:2px solid var(--ink)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.cap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.cap b{color:var(--ink);font-variant-numeric:tabular-nums}
+form{display:grid;gap:12px;margin-top:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+input{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=color]{padding:4px;width:64px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.row>label{flex:1 1 160px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;font:700 16px Inter,sans-serif;border:2px solid var(--ink);background:var(--yel);color:#111;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+.msg{font-size:14px;min-height:1.4em;margin:0}
+.msg.err{color:#d62828}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.steps li{border-top:4px solid var(--ink);padding-top:10px}
+.steps b{display:block;font:700 18px/1.2 Silkscreen,monospace;margin-bottom:4px}
+.wall-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.wall-list li{display:flex;gap:10px;align-items:center}
+.sw{width:16px;height:16px;flex:none;border:1px solid var(--line)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-height:1.9}footer a{color:var(--ink)}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .8s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div>
+    <h1>The One Dollar Wall</h1>
+    <p class="lead">A million pixels. One dollar each. Grab a few, paint them your colour, add your name and link, and own a tiny piece of internet history.</p>
+  </div>
+  <div class="meter">
+    <div class="big" id="raised">$0</div>
+    <div class="small">raised of $1,000,000 · <span id="pct">0</span>% of the wall taken</div>
+    <div class="bar"><i id="fill" style="width:0"></i></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="stage">
+    <div class="panel">
+      <div class="cv" id="ov"><canvas id="ovc" width="1000" height="1000" aria-label="The full wall, 1000 by 1000 pixels. Tap to zoom in."></canvas></div>
+      <p class="cap"><span>Whole wall · tap anywhere to zoom</span><span>Lens at <b id="lenspos">480, 480</b></span></p>
+    </div>
+    <div class="panel">
+      <div class="cv" id="zm"><canvas id="zmc" aria-label="Zoomed view. Drag to select pixels."></canvas></div>
+      <p class="cap"><span>Zoom lens · drag to select your pixels</span><span>Selected <b id="seltxt">none</b></span></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap panel" style="padding:clamp(16px,3vw,28px)">
+  <h2>Your order</h2>
+  <form id="f">
+    <div class="row">
+      <label>Name or brand<input id="nm" maxlength="40" autocomplete="off" placeholder="e.g. Ania from Kraków"></label>
+      <label>Link (optional)<input id="ln" type="url" maxlength="120" placeholder="https://"></label>
+      <label style="flex:0 0 auto">Colour<input id="col" type="color" value="#1f4fff"></label>
+    </div>
+    <div class="row">
+      <div><div class="small">Total</div><div class="big" id="price">$0</div></div>
+      <a class="btn" id="pay" href="#" target="_blank" rel="noopener" aria-disabled="true">Pay on Buy Me a Coffee</a>
+      <button class="btn alt" type="button" id="copy">Copy order note</button>
+    </div>
+    <p class="msg" id="msg">Drag across the zoom lens to pick your pixels.</p>
+  </form>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Pick</b>Tap the wall to move the lens, then drag in the lens to choose a rectangle of free pixels.</li>
+    <li><b>Pay</b>Copy your order note, hit Pay, enter $1 per pixel as the amount and paste the note into the message.</li>
+    <li><b>Shine</b>Once the payment is confirmed your pixels are painted on the wall, usually within a day.</li>
+  </ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>On the wall</h2>
+  <ul class="wall-list" id="owners"></ul>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">Follow the wall: <a href="https://www.instagram.com/one.dollar.wall/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@one.dollar.wall" target="_blank" rel="noopener">TikTok</a> · <a href="https://buymeacoffee.com/onedollarwall" target="_blank" rel="noopener">Buy Me a Coffee</a><br>Each pixel is $1 USD. Payments are processed by Buy Me a Coffee. Pixels are a fun keepsake, not an investment, and links that are illegal or offensive will be removed.</div></footer>
+
+<script>
+{
+// ===== EDIT THESE =====
+const BMAC = "https://buymeacoffee.com/onedollarwall"; // Buy Me a Coffee page
+// Add an entry here after each confirmed payment:
+// {x:0,y:0,w:10,h:10,color:"#ff0000",name:"Ania",url:"https://example.com"}
+const SOLD = [];
+// ======================
+
+const N = 1000, LENS = 40;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lx = 480, ly = 480, sel = null, start = null;
+
+const taken = SOLD.reduce((a, s) => a + s.w * s.h, 0);
+$('raised').textContent = '$' + taken.toLocaleString('en-US');
+$('pct').textContent = (taken / 10000).toFixed(taken ? 2 : 0);
+requestAnimationFrame(() => $('fill').style.width = (taken / 10000) + '%');
+
+const owners = $('owners');
+owners.innerHTML = SOLD.length
+  ? SOLD.map(s => `<li><span class="sw" style="background:${esc(s.color)}"></span>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener nofollow">${esc(s.name)}</a>` : esc(s.name)} <span class="small">${s.w * s.h} px</span></li>`).join('')
+  : '<li class="small">Nobody yet. The first pixel is still up for grabs.</li>';
+
+const ovc = $('ovc'), o = ovc.getContext('2d');
+function drawOverview() {
+  o.fillStyle = '#fff'; o.fillRect(0, 0, N, N);
+  o.fillStyle = '#eef0f4';
+  for (let i = 100; i < N; i += 100) { o.fillRect(i, 0, 1, N); o.fillRect(0, i, N, 1); }
+  for (const s of SOLD) { o.fillStyle = s.color; o.fillRect(s.x, s.y, s.w, s.h); }
+  if (sel) { o.fillStyle = $('col').value; o.fillRect(sel.x, sel.y, sel.w, sel.h); }
+  o.strokeStyle = '#1f4fff'; o.lineWidth = 6; o.strokeRect(lx, ly, LENS, LENS);
+  $('lenspos').textContent = lx + ', ' + ly;
+}
+
+const zmc = $('zmc'), z = zmc.getContext('2d');
+function drawZoom() {
+  const W = zmc.clientWidth, d = devicePixelRatio || 1;
+  zmc.width = W * d; zmc.height = W * d; z.setTransform(d, 0, 0, d, 0, 0);
+  const c = W / LENS;
+  z.fillStyle = '#fff'; z.fillRect(0, 0, W, W);
+  for (const s of SOLD) { z.fillStyle = s.color; z.fillRect((s.x - lx) * c, (s.y - ly) * c, s.w * c, s.h * c); }
+  if (sel) {
+    z.globalAlpha = .85; z.fillStyle = $('col').value;
+    z.fillRect((sel.x - lx) * c, (sel.y - ly) * c, sel.w * c, sel.h * c); z.globalAlpha = 1;
+    z.strokeStyle = '#111'; z.lineWidth = 2; z.strokeRect((sel.x - lx) * c + 1, (sel.y - ly) * c + 1, sel.w * c - 2, sel.h * c - 2);
+  }
+  z.strokeStyle = 'rgba(0,0,0,.08)'; z.lineWidth = 1; z.beginPath();
+  for (let i = 1; i < LENS; i++) { z.moveTo(i * c, 0); z.lineTo(i * c, W); z.moveTo(0, i * c); z.lineTo(W, i * c); }
+  z.stroke();
+}
+const ro = new ResizeObserver(drawZoom); ro.observe(zmc);
+
+function cellFrom(e, el, size, off) {
+  const r = el.getBoundingClientRect();
+  const fx = Math.min(Math.max((e.clientX - r.left) / r.width, 0), .9999);
+  const fy = Math.min(Math.max((e.clientY - r.top) / r.height, 0), .9999);
+  return [off[0] + Math.floor(fx * size), off[1] + Math.floor(fy * size)];
+}
+
+$('ov').addEventListener('pointerdown', e => {
+  const [x, y] = cellFrom(e, $('ov'), N, [0, 0]);
+  lx = Math.min(Math.max(x - LENS / 2, 0), N - LENS);
+  ly = Math.min(Math.max(y - LENS / 2, 0), N - LENS);
+  drawOverview(); drawZoom();
+});
+
+const overlaps = r => SOLD.some(s => r.x < s.x + s.w && s.x < r.x + r.w && r.y < s.y + s.h && s.y < r.y + r.h);
+function setSel(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  sel = { x, y, w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 };
+  update(); drawZoom(); drawOverview();
+}
+const zm = $('zm');
+zm.addEventListener('pointerdown', e => { zm.setPointerCapture(e.pointerId); start = cellFrom(e, zm, LENS, [lx, ly]); setSel(start, start); });
+zm.addEventListener('pointermove', e => { if (start) setSel(start, cellFrom(e, zm, LENS, [lx, ly])); });
+zm.addEventListener('pointerup', () => start = null);
+zm.addEventListener('pointercancel', () => start = null);
+$('col').addEventListener('input', () => { drawZoom(); drawOverview(); });
+
+function note() {
+  if (!sel) return '';
+  const n = $('nm').value.trim() || 'Anonymous', l = $('ln').value.trim();
+  return `Pixels x${sel.x} y${sel.y} ${sel.w}x${sel.h} colour ${$('col').value} name "${n}"${l ? ' link ' + l : ''}`;
+}
+function update() {
+  const msg = $('msg'), pay = $('pay');
+  msg.className = 'msg';
+  if (!sel) { $('seltxt').textContent = 'none'; $('price').textContent = '$0'; pay.setAttribute('aria-disabled', 'true'); return; }
+  const n = sel.w * sel.h;
+  $('seltxt').textContent = `${sel.w}×${sel.h} at ${sel.x}, ${sel.y}`;
+  $('price').textContent = '$' + n.toLocaleString('en-US');
+  if (overlaps(sel)) {
+    msg.textContent = 'Some of those pixels are already taken. Try another spot.'; msg.className = 'msg err';
+    pay.setAttribute('aria-disabled', 'true'); return;
+  }
+  msg.textContent = `${n} pixel${n > 1 ? 's' : ''} selected. Copy your order note, then enter $${n} as the amount and paste the note in the message.`;
+  pay.href = BMAC; pay.setAttribute('aria-disabled', 'false');
+}
+['nm', 'ln'].forEach(id => $(id).addEventListener('input', update));
+$('f').addEventListener('submit', e => e.preventDefault());
+$('copy').addEventListener('click', async () => {
+  const t = note(), msg = $('msg');
+  if (!t) { msg.textContent = 'Select some pixels first.'; return; }
+  try { await navigator.clipboard.writeText(t); msg.textContent = 'Order note copied. Paste it into your Buy Me a Coffee message.'; }
+  catch { msg.textContent = 'Copy this into your Buy Me a Coffee message: ' + t; }
+});
+
+drawOverview(); update();
+}
+</script>
+</body>
+</html>

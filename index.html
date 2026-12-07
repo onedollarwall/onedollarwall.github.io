@@ -54,6 +54,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-height:1.9}footer a{color:var(--ink)}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .8s ease}}
+.pc{position:fixed;inset:auto 16px 16px auto;z-index:20;width:min(340px,calc(100vw - 32px));background:var(--bg);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:44px 14px 14px}
+.pc[hidden]{display:none}.pc img{display:block;width:100%;image-rendering:pixelated;border:1px solid var(--line);margin-bottom:10px}
+.pc h3{margin:0 0 4px;font:700 18px Silkscreen,monospace}.pc p{margin:0 0 8px}.pc .x{position:absolute;top:6px;right:8px;min-height:36px;min-width:36px;border:0;background:none;font:700 22px Inter;color:var(--ink);cursor:pointer}
+.wall-list button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -117,6 +121,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-hei
 
 <footer class="band"><div class="wrap">Follow the wall: <a href="https://www.instagram.com/one.dollar.wall/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@one.dollar.wall" target="_blank" rel="noopener">TikTok</a> · <a href="https://buymeacoffee.com/onedollarwall" target="_blank" rel="noopener">Buy Me a Coffee</a><br>Each pixel is $1 USD. Payments are processed by Buy Me a Coffee. Pixels are a fun keepsake, not an investment, and links that are illegal or offensive will be removed.</div></footer>
 
+<div class="pc" id="pc" role="dialog" aria-live="polite" hidden><button class="x" id="pcx" type="button" aria-label="Close">×</button><div id="pcb"></div></div>
 <script>
 {
 // ===== EDIT THESE =====
@@ -124,7 +129,7 @@ const BMAC = "https://buymeacoffee.com/onedollarwall"; // Buy Me a Coffee page
 // Add an entry here after each confirmed payment:
 // {x:0,y:0,w:10,h:10,color:"#ff0000",name:"Ania",url:"https://example.com"}
 const SOLD = [
-  { x: 500, y: 500, w: 1, h: 1, color: "#E1306C", name: "im.kuba", url: "https://www.instagram.com/im.kuba/", note: "keep the change", date: "2026-12-07" },
+  { x: 500, y: 500, w: 1, h: 1, color: "#E1306C", name: "im.kuba", url: "https://www.instagram.com/im.kuba/", note: "keep the change", date: "2026-12-07", img: "img/kuba.png" },
 ];
 // ======================
 
@@ -140,15 +145,32 @@ requestAnimationFrame(() => $('fill').style.width = (taken / 10000) + '%');
 
 const owners = $('owners');
 owners.innerHTML = SOLD.length
-  ? SOLD.map(s => `<li><span class="sw" style="background:${esc(s.color)}"></span>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener nofollow">${esc(s.name)}</a>` : esc(s.name)} <span class="small">${s.w * s.h} px</span></li>`).join('')
+  ? SOLD.map((s, i) => `<li><span class="sw" style="background:${esc(s.color)}"></span><button type="button" data-i="${i}">${esc(s.name)}</button> <span class="small">${s.w * s.h} px · ${s.x}, ${s.y}</span></li>`).join('')
   : '<li class="small">Nobody yet. The first pixel is still up for grabs.</li>';
 
+
+const pc = $('pc');
+function showCard(s) {
+  $('pcb').innerHTML = (s.img ? `<img src="${esc(s.img)}" alt="${esc(s.name)}'s picture">` : '') +
+    `<h3>${esc(s.name)}</h3><p class="small">${s.w * s.h} px at ${s.x}, ${s.y}${s.date ? ' · since ' + esc(s.date) : ''}</p>` +
+    (s.note ? `<p>“${esc(s.note)}”</p>` : '') +
+    (s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener nofollow">Visit</a>` : '');
+  pc.hidden = false;
+}
+$('pcx').addEventListener('click', () => pc.hidden = true);
+owners.addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const s = SOLD[+b.dataset.i];
+  lx = Math.min(Math.max(s.x - LENS / 2, 0), N - LENS); ly = Math.min(Math.max(s.y - LENS / 2, 0), N - LENS);
+  drawOverview(); drawZoom(); showCard(s);
+});
+const soldAt = (x, y) => SOLD.find(s => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
 const ovc = $('ovc'), o = ovc.getContext('2d');
 function drawOverview() {
   o.fillStyle = '#fff'; o.fillRect(0, 0, N, N);
   o.fillStyle = '#eef0f4';
   for (let i = 100; i < N; i += 100) { o.fillRect(i, 0, 1, N); o.fillRect(0, i, N, 1); }
-  for (const s of SOLD) { o.fillStyle = s.color; o.fillRect(s.x, s.y, s.w, s.h); }
+  for (const s of SOLD) { o.fillStyle = s.color; o.fillRect(s.x, s.y, s.w, s.h); if (s.w * s.h < 64) { o.strokeStyle = s.color; o.lineWidth = 3; o.beginPath(); o.arc(s.x + s.w / 2, s.y + s.h / 2, 12, 0, 7); o.stroke(); } }
   if (sel) { o.fillStyle = $('col').value; o.fillRect(sel.x, sel.y, sel.w, sel.h); }
   o.strokeStyle = '#1f4fff'; o.lineWidth = 6; o.strokeRect(lx, ly, LENS, LENS);
   $('lenspos').textContent = lx + ', ' + ly;
@@ -184,6 +206,8 @@ $('ov').addEventListener('pointerdown', e => {
   lx = Math.min(Math.max(x - LENS / 2, 0), N - LENS);
   ly = Math.min(Math.max(y - LENS / 2, 0), N - LENS);
   drawOverview(); drawZoom();
+  const near = SOLD.find(s => Math.abs(x - (s.x + s.w / 2)) <= s.w / 2 + 10 && Math.abs(y - (s.y + s.h / 2)) <= s.h / 2 + 10);
+  if (near) showCard(near);
 });
 
 const overlaps = r => SOLD.some(s => r.x < s.x + s.w && s.x < r.x + r.w && r.y < s.y + s.h && s.y < r.y + r.h);
@@ -193,7 +217,7 @@ function setSel(a, b) {
   update(); drawZoom(); drawOverview();
 }
 const zm = $('zm');
-zm.addEventListener('pointerdown', e => { zm.setPointerCapture(e.pointerId); start = cellFrom(e, zm, LENS, [lx, ly]); setSel(start, start); });
+zm.addEventListener('pointerdown', e => { const hit = soldAt(...cellFrom(e, zm, LENS, [lx, ly])); if (hit) { showCard(hit); return; } zm.setPointerCapture(e.pointerId); start = cellFrom(e, zm, LENS, [lx, ly]); setSel(start, start); });
 zm.addEventListener('pointermove', e => { if (start) setSel(start, cellFrom(e, zm, LENS, [lx, ly])); });
 zm.addEventListener('pointerup', () => start = null);
 zm.addEventListener('pointercancel', () => start = null);

@@ -101,6 +101,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-hei
       <button class="btn alt" type="button" id="copy">Copy order note</button>
     </div>
     <p class="msg" id="msg">Drag across the zoom lens to pick your pixels.</p>
+    <p class="small">Want a picture on your owner card? After paying, email it with your order note to <a href="mailto:onedollarwallteam@gmail.com">onedollarwallteam@gmail.com</a> or DM <a href="https://www.instagram.com/one.dollar.wall/" target="_blank" rel="noopener">@one.dollar.wall</a>. Anyone can tap your pixels to see your name, link, message and picture.</p>
   </form>
 </div></section>
 
@@ -109,7 +110,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-hei
   <ol class="steps">
     <li><b>Pick</b>Tap the wall to move the lens, then drag in the lens to choose a rectangle of free pixels.</li>
     <li><b>Pay</b>Copy your order note, hit Pay, enter $1 per pixel as the amount and paste the note into the message.</li>
-    <li><b>Shine</b>Once the payment is confirmed your pixels are painted on the wall, usually within a day.</li>
+    <li><b>Shine</b>Once the payment is confirmed your pixels are painted on the wall, usually within a day. Tap any owned pixel to see its owner card.</li>
   </ol>
 </div></section>
 
@@ -119,7 +120,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-hei
 </div></section>
 </main>
 
-<footer class="band"><div class="wrap">Follow the wall: <a href="https://www.instagram.com/one.dollar.wall/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@one.dollar.wall" target="_blank" rel="noopener">TikTok</a> · <a href="https://buymeacoffee.com/onedollarwall" target="_blank" rel="noopener">Buy Me a Coffee</a><br>Each pixel is $1 USD. Payments are processed by Buy Me a Coffee. Pixels are a fun keepsake, not an investment, and links that are illegal or offensive will be removed.</div></footer>
+<footer class="band"><div class="wrap">Follow the wall: <a href="https://www.instagram.com/one.dollar.wall/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@one.dollar.wall" target="_blank" rel="noopener">TikTok</a> · <a href="https://buymeacoffee.com/onedollarwall" target="_blank" rel="noopener">Buy Me a Coffee</a><br>Each pixel is $1 USD. Payments are processed by Buy Me a Coffee. Pixels are a fun keepsake, not an investment, and links or pictures that are illegal, offensive or not yours to share will be removed.</div></footer>
 
 <div class="pc" id="pc" role="dialog" aria-live="polite" hidden><button class="x" id="pcx" type="button" aria-label="Close">×</button><div id="pcb"></div></div>
 <script>
@@ -129,7 +130,7 @@ const BMAC = "https://buymeacoffee.com/onedollarwall"; // Buy Me a Coffee page
 // Add an entry here after each confirmed payment:
 // {x:0,y:0,w:10,h:10,color:"#ff0000",name:"Ania",url:"https://example.com"}
 const SOLD = [
-  { x: 500, y: 500, w: 1, h: 1, color: "#E1306C", name: "im.qba", url: "https://www.instagram.com/im.qba/", note: "keep the change", date: "2026-12-07", img: "img/kuba.png" },
+  { x: 500, y: 500, w: 1, h: 1, color: "#E1306C", name: "im.qba", url: "https://www.instagram.com/im.qba/", paid: "5 zł (≈ $1.27) for 1 px", note: "keep the change", date: "2026-12-07", img: "img/kuba.png" },
 ];
 // ======================
 
@@ -153,7 +154,7 @@ const pc = $('pc');
 function showCard(s) {
   $('pcb').innerHTML = (s.img ? `<img src="${esc(s.img)}" alt="${esc(s.name)}'s picture">` : '') +
     `<h3>${esc(s.name)}</h3><p class="small">${s.w * s.h} px at ${s.x}, ${s.y}${s.date ? ' · since ' + esc(s.date) : ''}</p>` +
-    (s.note ? `<p>“${esc(s.note)}”</p>` : '') +
+    (s.paid ? `<p class="small">Paid ${esc(s.paid)}</p>` : '') + (s.note ? `<p>“${esc(s.note)}”</p>` : '') +
     (s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener nofollow">Visit</a>` : '');
   pc.hidden = false;
 }
